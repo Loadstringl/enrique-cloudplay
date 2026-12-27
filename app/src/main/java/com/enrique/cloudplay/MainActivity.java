@@ -2,8 +2,10 @@ package com.enrique.cloudplay;
 
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
+import android.app.PictureInPictureParams;
 import android.os.Bundle;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -91,6 +93,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         web = new WebView(this);
         configure(web);
+        web.addJavascriptInterface(new FloatBridge(), "EnriqueFloat");
         web.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, String url) {
@@ -146,6 +149,27 @@ public class MainActivity extends AppCompatActivity {
             cloudBase = base;
             runOnUiThread(() -> web.loadUrl("http://localhost/play?api=" + base + "&t=" + System.currentTimeMillis()));
         });
+    }
+
+    private void enterPip() {
+        try {
+            enterPictureInPictureMode(new PictureInPictureParams.Builder().build());
+        } catch (Exception ignored) {
+        }
+    }
+
+    private class FloatBridge {
+        @JavascriptInterface
+        public boolean show() {
+            runOnUiThread(MainActivity.this::enterPip);
+            return true;
+        }
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        enterPip();
     }
 
     @Override
