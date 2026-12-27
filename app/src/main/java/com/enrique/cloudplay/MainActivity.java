@@ -15,7 +15,7 @@ public class MainActivity extends AppCompatActivity {
     private static final String BRIDGE =
         "(function(){if(window.__enriqueBridge)return;window.__enriqueBridge=1;" +
         "function post(){try{var d=JSON.parse(localStorage.getItem('userData')||'null');" +
-        "if(d&&d.token&&!d.is_guest){window.parent.postMessage({type:'enrique_official_token',token:d.token},'*');return true;}" +
+        "if(d&&d.token&&!d.is_guest){(window.opener||window.parent).postMessage({type:'enrique_official_token',token:d.token},'*');return true;}" +
         "}catch(e){}return false;}" +
         "if(!post()){var n=0;var t=setInterval(function(){if(post()||++n>180)clearInterval(t);},400);}" +
         "})();";
@@ -53,7 +53,14 @@ public class MainActivity extends AppCompatActivity {
             public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
                 WebView popup = new WebView(MainActivity.this);
                 configure(popup);
-                popup.setWebViewClient(new WebViewClient());
+                popup.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public void onPageFinished(WebView v, String u) {
+                        if (u != null && u.startsWith("https://web.cloudmoonapp.com")) {
+                            v.evaluateJavascript(BRIDGE, null);
+                        }
+                    }
+                });
                 AlertDialog dialog = new AlertDialog.Builder(MainActivity.this)
                     .setView(popup)
                     .setOnCancelListener(d -> popup.destroy())
